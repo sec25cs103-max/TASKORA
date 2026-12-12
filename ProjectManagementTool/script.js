@@ -1,187 +1,562 @@
-const PROJECT_KEY = "taskflow_v2_projects";
-const TASK_KEY = "taskflow_v2_tasks";
-const COMMENT_KEY = "taskora_comments_v1";
-const NOTICE_KEY = "taskora_notices_v1";
-
-const loadData = (key, fallback) => {
-  try { const value = JSON.parse(localStorage.getItem(key)); return Array.isArray(value) ? value : fallback; }
-  catch { return fallback; }
-};
-let projects = loadData(PROJECT_KEY, [{id:1,name:"My First Project",description:"Your first workspace project."}]);
-let tasks = loadData(TASK_KEY, []);
-let comments = loadData(COMMENT_KEY, []);
-let notices = loadData(NOTICE_KEY, []);
-let editingTaskId = null;
-let generatedPlan = [];
 
 const $ = id => document.getElementById(id);
-const statuses = ["todo","progress","completed"];
-const statusNames = {todo:"To do",progress:"In progress",completed:"Completed"};
 
-function saveAll(){
-  localStorage.setItem(PROJECT_KEY,JSON.stringify(projects));
-  localStorage.setItem(TASK_KEY,JSON.stringify(tasks));
-  localStorage.setItem(COMMENT_KEY,JSON.stringify(comments));
-  localStorage.setItem(NOTICE_KEY,JSON.stringify(notices));
+const KEYS = {
+  tasks: "taskora_final_tasks",
+  projects: "taskora_final_projects",
+  messages: "taskora_final_messages",
+  notices: "taskora_final_notices",
+  user: "taskora_final_user"
+};
+
+let tasks = JSON.parse(localStorage.getItem(KEYS.tasks) || "[]");
+let projects = JSON.parse(localStorage.getItem(KEYS.projects) || "[]");
+let messages = JSON.parse(localStorage.getItem(KEYS.messages) || "[]");
+let notices = JSON.parse(localStorage.getItem(KEYS.notices) || "[]");
+let currentUser = JSON.parse(localStorage.getItem(KEYS.user) || "null");
+let signupMode = false;
+
+function save() {
+  localStorage.setItem(KEYS.tasks, JSON.stringify(tasks));
+  localStorage.setItem(KEYS.projects, JSON.stringify(projects));
+  localStorage.setItem(KEYS.messages, JSON.stringify(messages));
+  localStorage.setItem(KEYS.notices, JSON.stringify(notices));
 }
-function safe(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function toast(message){$("toast").textContent=message;$("toast").classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2600);}
-function notify(message){
-  notices.unshift({id:Date.now()+Math.random(),message,time:new Date().toLocaleString()});
-  notices=notices.slice(0,30);saveAll();renderNotifications();
+
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[char]);
 }
-function openModal(id){$(id).classList.remove("hidden");}
-function closeModal(id){$(id).classList.add("hidden");}
-function projectName(id){return projects.find(p=>String(p.id)===String(id))?.name||"Unknown project";}
-function dueRisk(task){
-  if(!task.dueDate||task.status==="completed")return "none";
-  const due=new Date(task.dueDate+"T23:59:59");
-  const days=Math.ceil((due-new Date())/86400000);
-  if(days<0)return "overdue";
-  if(days<=2 && task.status!=="completed")return "high";
-  if(days<=5 && task.status==="todo")return "watch";
-  return "none";
+
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").classList.add("show");
+  setTimeout(() => $("toast").classList.remove("show"), 2600);
 }
-function updateProjectOptions(){
-  const filter=$("projectFilter"),select=$("taskProject"),old=filter.value||"all";
-  filter.innerHTML='<option value="all">All projects</option>'+projects.map(p=>`<option value="${p.id}">${safe(p.name)}</option>`).join("");
-  filter.value=projects.some(p=>String(p.id)===old)?old:"all";
-  select.innerHTML=projects.map(p=>`<option value="${p.id}">${safe(p.name)}</option>`).join("");
+
+function notify(message) {
+  notices.unshift({ id: Date.now(), message, time: new Date().toLocaleString() });
+  notices = notices.slice(0, 30);
+  save();
+  renderNotifications();
 }
-function renderTaskCard(task){
-  const risk=dueRisk(task);
-  const current=statuses.indexOf(task.status||"todo");
-  const next=statuses[(current+1)%statuses.length];
-  return `<article class="task-card">
-    <span class="priority ${safe(task.priority||"Medium")}">${safe(task.priority||"Medium")} priority</span>
-    ${risk!=="none"?`<span class="priority High">${risk==="overdue"?"Overdue":"Deadline soon"}</span>`:""}
-    <h4>${safe(task.title)}</h4><p>${safe(task.description||"No description added.")}</p>
-    <div class="task-meta"><span>◇ ${safe(projectName(task.projectId))}</span><span>◉ ${safe(task.assignee||"Unassigned")}</span><span>◷ ${safe(task.dueDate||"No due date")}</span></div>
-    <div class="task-actions"><button data-action="move" data-id="${task.id}">${task.status==="completed"?"↶ Reopen":"→ "+statusNames[next]}</button><button class="edit-btn" data-action="edit" data-id="${task.id}">✎ Edit</button><button data-action="discuss" data-id="${task.id}">☷ Discuss</button><button class="delete-btn" data-action="delete" data-id="${task.id}">Delete</button></div>
-  </article>`;
+
+function showAuth() {
+  $("authScreen").classList.remove("hidden");
+  $("app").classList.add("hidden");
 }
-function renderBoard(){
-  const query=$("searchInput").value.toLowerCase().trim(),pf=$("projectFilter").value,priority=$("priorityFilter").value;
-  const filtered=tasks.filter(t=>(t.title||"").toLowerCase().includes(query)||(t.assignee||"").toLowerCase().includes(query)||(t.description||"").toLowerCase().includes(query)||projectName(t.projectId).toLowerCase().includes(query))
-    .filter(t=>pf==="all"||String(t.projectId)===pf).filter(t=>priority==="all"||(t.priority||"Medium")===priority);
-  const targets={todo:"todoList",progress:"progressList",completed:"completedList"};
-  statuses.forEach(status=>{
-    const list=filtered.filter(t=>(t.status||"todo")===status);
-    $(targets[status]).innerHTML=list.length?list.map(renderTaskCard).join(""):'<div class="empty-state">✧<br>No tasks here yet.</div>';
-    $({todo:"todoBadge",progress:"progressBadge",completed:"completedBadge"}[status]).textContent=list.length;
+
+function showApp() {
+  $("authScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+
+  const name = currentUser?.name || "Workspace User";
+  $("userName").textContent = name;
+  $("userAvatar").textContent = name.charAt(0).toUpperCase();
+  $("todayDate").textContent = "◷ " + new Date().toLocaleDateString("en-IN", {
+    day:"2-digit", month:"short", year:"numeric"
+  });
+
+  renderAll();
+}
+
+function setAuthMode(isSignup) {
+  signupMode = isSignup;
+  $("nameGroup").classList.toggle("hidden", !signupMode);
+  $("authTitle").textContent = signupMode ? "Create your account" : "Welcome back!";
+  $("authSubmit").textContent = signupMode ? "Create Account →" : "Sign In →";
+  $("authSwitch").innerHTML = signupMode
+    ? 'Already have an account? <a href="#" id="switchAuth">Sign in</a>'
+    : 'New to TASKORA? <a href="#" id="switchAuth">Create an account</a>';
+
+  $("switchAuth").addEventListener("click", event => {
+    event.preventDefault();
+    setAuthMode(!signupMode);
   });
 }
-function renderStats(){
-  const total=tasks.length,done=tasks.filter(t=>t.status==="completed").length,progress=tasks.filter(t=>t.status==="progress").length,risks=tasks.filter(t=>dueRisk(t)!=="none").length;
-  $("totalCount").textContent=total;$("progressCount").textContent=progress;$("completedCount").textContent=done;$("riskCount").textContent=risks;
-  const percent=total?Math.round(done/total*100):0;
-  $("overallPercent").textContent=percent+"%";$("overallProgressBar").style.width=percent+"%";
-  $("progressMessage").textContent=percent===100&&total?"Every task complete. Incredible work!":percent>=50?"You're making strong progress. Keep going!":"Every small step moves the project forward.";
-  $("doneLabel").textContent=done+" completed";$("remainingLabel").textContent=(total-done)+" remaining";
-  const riskTasks=tasks.filter(t=>dueRisk(t)!=="none");
-  $("riskSummary").textContent=riskTasks.length?`${riskTasks.length} task(s) need attention. ${riskTasks.slice(0,2).map(t=>t.title).join(" • ")}. Review deadlines and update task status.`:"No deadline risks detected. Add due dates to get deadline insights.";
-}
-function progressFor(id){const list=tasks.filter(t=>String(t.projectId)===String(id));return list.length?Math.round(list.filter(t=>t.status==="completed").length/list.length*100):0;}
-function renderProjects(){
-  const html=projects.map(p=>{const count=tasks.filter(t=>String(t.projectId)===String(p.id)).length,percent=progressFor(p.id);return `<article class="project-card"><h3>◇ ${safe(p.name)}</h3><p>${safe(p.description||"No project description.")}</p><div class="project-meta"><span>${count} tasks</span><b>${percent}%</b></div><div class="mini-track"><span style="width:${percent}%"></span></div><button class="btn btn-secondary" data-project="${p.id}">Open board ↗</button></article>`;}).join("");
-  $("projectGrid").innerHTML=html||'<div class="empty-state">Create your first project to get started.</div>';
-  $("recentProjects").innerHTML=projects.slice(-3).reverse().map(p=>`<article class="project-card"><h3>◇ ${safe(p.name)}</h3><p>${safe(p.description||"Workspace project")}</p><div class="project-meta"><span>${tasks.filter(t=>String(t.projectId)===String(p.id)).length} tasks</span><b>${progressFor(p.id)}%</b></div><div class="mini-track"><span style="width:${progressFor(p.id)}%"></span></div><button class="text-btn" data-project="${p.id}">View project ↗</button></article>`).join("")||'<div class="empty-state">No projects yet.</div>';
-}
-function renderWorkload(){
-  const counts={};tasks.forEach(t=>{const name=(t.assignee||"Unassigned").trim();counts[name]=(counts[name]||0)+1;});
-  const entries=Object.entries(counts).sort((a,b)=>a[1]-b[1]);const max=Math.max(1,...entries.map(x=>x[1]));
-  $("workloadList").innerHTML=entries.length?entries.map(([name,count])=>`<div class="workload-row"><b>${safe(name)}</b><div class="workload-track"><span style="width:${count/max*100}%"></span></div><strong>${count}</strong></div>`).join(""):'<div class="empty-state">No assigned tasks yet.</div>';
-  if(entries.length>=2){const [light]=entries,[heavy]=entries.slice(-1);$("workloadSuggestion").textContent=heavy[1]-light[1]>=2?`Smart suggestion: ${heavy[0]} has ${heavy[1]} tasks while ${light[0]} has ${light[1]}. Consider moving one suitable task to ${light[0]}.`:`Workload looks reasonably balanced. Keep checking assignments as tasks are added.`;}
-  else $("workloadSuggestion").textContent="Add tasks assigned to at least two team members to compare workload distribution.";
-}
-function renderDiscussion(){
-  const select=$("discussionTask"),current=select.value;
-  select.innerHTML=tasks.map(t=>`<option value="${t.id}">${safe(t.title)}</option>`).join("");
-  if(tasks.some(t=>String(t.id)===current))select.value=current;
-  const id=Number(select.value),thread=comments.filter(c=>c.taskId===id);
-  $("discussionThread").innerHTML=id?(thread.length?thread.map(c=>`<div class="comment"><b>${safe(c.author)}</b><small>${safe(c.time)}</small><p>${safe(c.text)}</p></div>`).join(""):'<div class="empty-state">No comments yet. Start the conversation.</div>'):'<div class="empty-state">Create a task first to start a discussion.</div>';
-}
-function renderAchievements(){
-  const done=tasks.filter(t=>t.status==="completed").length,projectsDone=projects.filter(p=>{const a=tasks.filter(t=>String(t.projectId)===String(p.id));return a.length&&a.every(t=>t.status==="completed");}).length;
-  const items=[["🌱","First step","Create your first task.",tasks.length>=1],["⚡","Momentum","Have 5 tasks in your workspace.",tasks.length>=5],["🏆","First victory","Complete your first task.",done>=1],["💎","Five-star finisher","Complete 5 tasks.",done>=5],["🚀","Project champion","Finish an entire project.",projectsDone>=1],["🧠","Team planner","Assign tasks to 2 team members.",new Set(tasks.map(t=>t.assignee).filter(Boolean)).size>=2]];
-  $("achievementGrid").innerHTML=items.map(([icon,title,desc,unlocked])=>`<article class="achievement ${unlocked?"":"locked"}"><div class="medal">${icon}</div><h3>${unlocked?"Unlocked • ":"Locked • "}${title}</h3><p>${desc}</p></article>`).join("");
-}
-function renderAnalytics(){
-  const total=tasks.length||1,groups=[["To do",tasks.filter(t=>t.status==="todo").length],["In progress",tasks.filter(t=>t.status==="progress").length],["Completed",tasks.filter(t=>t.status==="completed").length]];
-  $("statusChart").innerHTML=groups.map(([name,count])=>`<div class="chart-bar"><span>${count}</span><i style="height:${Math.max(3,count/total*100)}%"></i><small>${name}</small></div>`).join("");
-  const risks=tasks.filter(t=>dueRisk(t)!=="none");
-  $("riskReport").innerHTML=risks.length?risks.map(t=>`<div class="risk-item"><span>${safe(t.title)}</span><b>${dueRisk(t)==="overdue"?"OVERDUE":"DUE SOON"}</b></div>`).join(""):'<div class="empty-state">No deadline risks detected.</div>';
-}
-function renderNotifications(){
-  $("notificationDot").style.display=notices.length?"block":"none";
-  $("notificationList").innerHTML=notices.length?notices.slice(0,12).map(n=>`<div class="notification-item">${safe(n.message)}<small>${safe(n.time)}</small></div>`).join(""):'<div class="empty-state">No notifications yet.</div>';
-}
-function renderAll(){
-  updateProjectOptions();renderBoard();renderStats();renderProjects();renderWorkload();renderDiscussion();renderAchievements();renderAnalytics();renderNotifications();
-}
-function showView(name){
-  const views=["dashboard","board","projects","assistant","workload","discussion","achievements","analytics"];
-  views.forEach(v=>$(v+"View").classList.toggle("hidden",v!==name));
-  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
-  if(name==="workload")renderWorkload();if(name==="discussion")renderDiscussion();if(name==="achievements")renderAchievements();if(name==="analytics")renderAnalytics();
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
-document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.goto)));
-document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeModal(b.dataset.close)));
-document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModal(m.id);}));
-document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal").forEach(m=>m.classList.add("hidden"));});
-$("todayDate").textContent=new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
-$("newProjectBtn").onclick=$("projectsNewBtn").onclick=()=>openModal("projectModal");
-$("newTaskBtn").onclick=$("bannerAddTask").onclick=()=>{
-  if(!projects.length){toast("Create a project first.");openModal("projectModal");return;}
-  editingTaskId=null;$("taskForm").reset();$("taskModalTitle").textContent="Create a task";$("saveTaskBtn").textContent="Save task ✦";updateProjectOptions();openModal("taskModal");
-};
-$("projectForm").addEventListener("submit",e=>{
-  e.preventDefault();const name=$("projectName").value.trim();if(!name)return;
-  projects.push({id:Date.now(),name,description:$("projectDescription").value.trim()});saveAll();e.target.reset();closeModal("projectModal");renderAll();notify("New project created: "+name);toast("Project created successfully ✦");
+
+$("switchAuth").addEventListener("click", event => {
+  event.preventDefault();
+  setAuthMode(true);
 });
-$("taskForm").addEventListener("submit",e=>{
-  e.preventDefault();const title=$("taskTitle").value.trim(),assignee=$("taskAssignee").value.trim();if(!title||!assignee)return;
-  const data={title,description:$("taskDescription").value.trim(),projectId:Number($("taskProject").value),assignee,dueDate:$("taskDate").value,priority:$("taskPriority").value,status:$("taskStatus").value};
-  if(editingTaskId!==null){const task=tasks.find(t=>t.id===editingTaskId);if(task)Object.assign(task,data);notify("Task updated: "+title);}
-  else{tasks.unshift({id:Date.now(),...data});notify("New task assigned to "+assignee+": "+title);}
-  saveAll();e.target.reset();closeModal("taskModal");editingTaskId=null;renderAll();toast("Task saved successfully ✦");
-});
-document.addEventListener("click",e=>{
-  const action=e.target.closest("[data-action]");
-  if(action){
-    const id=Number(action.dataset.id),task=tasks.find(t=>t.id===id);if(!task)return;
-    if(action.dataset.action==="move"){const i=statuses.indexOf(task.status||"todo");task.status=statuses[(i+1)%3];saveAll();renderAll();notify(`${task.title} moved to ${statusNames[task.status]}.`);toast("Task status updated.");}
-    if(action.dataset.action==="delete"){if(confirm("Delete this task?")){tasks=tasks.filter(t=>t.id!==id);comments=comments.filter(c=>c.taskId!==id);saveAll();renderAll();toast("Task deleted.");}}
-    if(action.dataset.action==="edit"){editingTaskId=id;updateProjectOptions();$("taskTitle").value=task.title;$("taskDescription").value=task.description||"";$("taskProject").value=task.projectId;$("taskAssignee").value=task.assignee||"";$("taskDate").value=task.dueDate||"";$("taskPriority").value=task.priority||"Medium";$("taskStatus").value=task.status||"todo";$("taskModalTitle").textContent="Edit task";$("saveTaskBtn").textContent="Update task ✦";openModal("taskModal");}
-    if(action.dataset.action==="discuss"){showView("discussion");$("discussionTask").value=String(id);renderDiscussion();}
+
+$("authForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const email = $("authEmail").value.trim();
+  const password = $("authPassword").value;
+  const name = $("authName").value.trim();
+
+  if (!email || password.length < 4) {
+    toast("Enter a valid email and password (minimum 4 characters).");
+    return;
   }
-  const projectBtn=e.target.closest("[data-project]");if(projectBtn){showView("board");$("projectFilter").value=String(projectBtn.dataset.project);renderBoard();}
+
+  currentUser = {
+    name: signupMode && name ? name : email.split("@")[0],
+    email
+  };
+
+  localStorage.setItem(KEYS.user, JSON.stringify(currentUser));
+  showApp();
+  toast("Welcome to TASKORA!");
 });
-$("searchInput").addEventListener("input",renderBoard);$("projectFilter").addEventListener("change",renderBoard);$("priorityFilter").addEventListener("change",renderBoard);
-$("discussionTask").addEventListener("change",renderDiscussion);
-$("commentForm").addEventListener("submit",e=>{
-  e.preventDefault();const taskId=Number($("discussionTask").value),text=$("commentText").value.trim(),author=$("commentAuthor").value.trim();if(!taskId||!text)return;
-  comments.push({id:Date.now(),taskId,author:author||"Team member",text,time:new Date().toLocaleString()});saveAll();$("commentText").value="";renderDiscussion();notify("New comment added to "+(tasks.find(t=>t.id===taskId)?.title||"a task")+".");toast("Comment posted.");
+
+$("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem(KEYS.user);
+  currentUser = null;
+  showAuth();
+  toast("You have logged out.");
 });
-function buildPlan(prompt){
-  const words=prompt.toLowerCase();let steps=["Clarify the goal and list the required outcomes","Break the work into smaller tasks and estimate effort","Prepare the design, resources and project structure","Build the main features in manageable stages","Test the result, collect feedback and fix issues","Review completion and document the final outcome"];
-  if(words.includes("website")||words.includes("app"))steps=["Gather requirements and identify the target users","Plan pages, user flow and key features","Create the UI design and responsive layout","Build the frontend screens and interactions","Connect data storage and required backend APIs","Test forms, navigation, security and mobile layout","Deploy the application and prepare project documentation"];
-  else if(words.includes("event"))steps=["Define event goals, audience and schedule","Prepare budget, venue and resource checklist","Assign responsibilities to team members","Create promotion and registration materials","Coordinate event-day activities","Collect feedback and prepare a summary report"];
-  else if(words.includes("research")||words.includes("report"))steps=["Define the research question and objectives","Collect information from reliable sources","Organize findings into key themes","Analyze results and identify conclusions","Prepare the report with references","Review, proofread and submit the final report"];
-  return steps;
+
+function navigate(page) {
+  document.querySelectorAll(".page").forEach(section => section.classList.remove("active"));
+  document.querySelectorAll(".nav-link").forEach(button => button.classList.remove("active"));
+
+  const target = $("page-" + page);
+  if (!target) return;
+
+  target.classList.add("active");
+  const nav = document.querySelector(`.nav-link[data-page="${page}"]`);
+  if (nav) nav.classList.add("active");
+
+  if (page === "tasks") renderTasks();
+  if (page === "projects") renderProjects();
+  if (page === "workload") renderWorkload();
+  if (page === "discussion") renderMessages();
+  if (page === "achievements") renderAchievements();
+  if (page === "analytics") renderAnalytics();
+
+  $("notificationPanel").classList.add("hidden");
 }
-$("generatePlanBtn").addEventListener("click",()=>{
-  const prompt=$("aiPrompt").value.trim();if(!prompt){toast("Describe your goal first.");return;}
-  generatedPlan=buildPlan(prompt);$("aiPlan").innerHTML=generatedPlan.map((s,i)=>`<div class="plan-step"><span>${i+1}</span>${safe(s)}</div>`).join("");$("addPlanTasksBtn").classList.remove("hidden");toast("Suggested plan generated ✧");
+
+document.querySelectorAll(".nav-link").forEach(button => {
+  button.addEventListener("click", () => navigate(button.dataset.page));
 });
-$("addPlanTasksBtn").addEventListener("click",()=>{
-  if(!projects.length){toast("Create a project first.");openModal("projectModal");return;}
-  const projectId=projects[0].id;generatedPlan.forEach((title,i)=>tasks.unshift({id:Date.now()+i,title,description:"Suggested by TASKORA planning assistant.",projectId,assignee:"Workspace User",dueDate:"",priority:"Medium",status:"todo"}));
-  saveAll();renderAll();notify(generatedPlan.length+" suggested subtasks added to the board.");showView("board");toast("Action plan added to your board!");
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => navigate(button.dataset.go));
 });
-$("notificationBtn").onclick=()=>{$("notificationPanel").classList.toggle("hidden");renderNotifications();};
-$("closeNotifications").onclick=()=>$("notificationPanel").classList.add("hidden");
-document.addEventListener("click",e=>{if(!e.target.closest("#notificationPanel")&&!e.target.closest("#notificationBtn"))$("notificationPanel").classList.add("hidden");});
-renderAll();
+
+function openModal(id) {
+  $(id).classList.remove("hidden");
+}
+
+function closeModal(id) {
+  $(id).classList.add("hidden");
+}
+
+document.querySelectorAll("[data-close]").forEach(button => {
+  button.addEventListener("click", () => closeModal(button.dataset.close));
+});
+
+document.querySelectorAll(".modal").forEach(modal => {
+  modal.addEventListener("click", event => {
+    if (event.target === modal) closeModal(modal.id);
+  });
+});
+
+function openTaskModal(task = null) {
+  $("taskForm").reset();
+  $("editTaskId").value = task?.id || "";
+  $("taskModalTitle").textContent = task ? "Edit task" : "Create a task";
+  $("taskTitle").value = task?.title || "";
+  $("taskDescription").value = task?.description || "";
+  $("taskAssignee").value = task?.assignee || currentUser?.name || "";
+  $("taskDue").value = task?.due || "";
+  $("taskPriority").value = task?.priority || "Medium";
+  $("taskStatus").value = task?.status || "To Do";
+  updateProjectOptions(task?.project || "");
+  openModal("taskModal");
+}
+
+function updateProjectOptions(selected = "") {
+  $("taskProject").innerHTML = '<option value="">General</option>' +
+    projects.map(project =>
+      `<option value="${project.id}" ${project.id === selected ? "selected" : ""}>${escapeHTML(project.name)}</option>`
+    ).join("");
+}
+
+$("heroCreateTask").addEventListener("click", () => openTaskModal());
+$("addTaskBtn").addEventListener("click", () => openTaskModal());
+$("heroNewProject").addEventListener("click", () => openModal("projectModal"));
+$("addProjectBtn").addEventListener("click", () => openModal("projectModal"));
+
+$("taskForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const id = $("editTaskId").value;
+  const taskData = {
+    id: id || String(Date.now()),
+    title: $("taskTitle").value.trim(),
+    description: $("taskDescription").value.trim(),
+    assignee: $("taskAssignee").value.trim() || "Unassigned",
+    due: $("taskDue").value,
+    priority: $("taskPriority").value,
+    status: $("taskStatus").value,
+    project: $("taskProject").value,
+    updated: new Date().toISOString()
+  };
+
+  if (id) {
+    tasks = tasks.map(task => task.id === id ? taskData : task);
+    notify("Task updated: " + taskData.title);
+    toast("Task updated successfully!");
+  } else {
+    tasks.unshift(taskData);
+    notify("New task created: " + taskData.title);
+    toast("New task created!");
+  }
+
+  save();
+  closeModal("taskModal");
+  renderAll();
+});
+
+$("projectForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const project = {
+    id: String(Date.now()),
+    name: $("projectName").value.trim(),
+    description: $("projectDescription").value.trim(),
+    due: $("projectDue").value,
+    created: new Date().toISOString()
+  };
+
+  projects.unshift(project);
+  save();
+  closeModal("projectModal");
+  $("projectForm").reset();
+  renderAll();
+  notify("New project created: " + project.name);
+  toast("Project created!");
+});
+
+function getRisk(task) {
+  if (task.status === "Completed" || !task.due) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = new Date(task.due + "T00:00:00");
+  const days = Math.ceil((due - today) / 86400000);
+  return days <= 2;
+}
+
+function renderStats() {
+  const total = tasks.length;
+  const progress = tasks.filter(t => t.status === "In Progress").length;
+  const completed = tasks.filter(t => t.status === "Completed").length;
+  const risks = tasks.filter(getRisk).length;
+  const percent = total ? Math.round(completed / total * 100) : 0;
+
+  $("totalTasks").textContent = total;
+  $("progressTasks").textContent = progress;
+  $("completedTasks").textContent = completed;
+  $("riskTasks").textContent = risks;
+  $("progressPercent").textContent = percent + "%";
+  $("overallBar").style.width = percent + "%";
+
+  $("deadlineInsight").textContent = risks
+    ? `${risks} task(s) have deadlines within two days or are overdue. Review them soon.`
+    : "No urgent deadline risks detected. Keep your projects moving!";
+}
+
+function taskCard(task) {
+  const priorityClass = task.priority.toLowerCase();
+  const nextStatus = task.status === "To Do" ? "In Progress" :
+    task.status === "In Progress" ? "Completed" : "To Do";
+
+  return `
+    <article class="task-card">
+      <h4>${escapeHTML(task.title)}</h4>
+      <p>${escapeHTML(task.description || "No description added.")}</p>
+      <div class="task-meta">
+        <span class="tag ${priorityClass}">${escapeHTML(task.priority)}</span>
+        <span class="tag">${escapeHTML(task.assignee)}</span>
+        ${task.due ? `<span class="tag">${escapeHTML(task.due)}</span>` : ""}
+        ${getRisk(task) ? '<span class="tag high">Deadline risk</span>' : ""}
+      </div>
+      <div class="task-actions">
+        <button data-action="next" data-id="${task.id}">Move → ${nextStatus}</button>
+        <button data-action="edit" data-id="${task.id}">Edit</button>
+        <button data-action="delete" data-id="${task.id}">Delete</button>
+      </div>
+    </article>`;
+}
+
+function renderTasks() {
+  const search = ($("taskSearch").value || "").toLowerCase();
+  const filter = $("taskFilter").value;
+
+  const filtered = tasks.filter(task => {
+    const matchesText = (task.title + " " + task.description + " " + task.assignee).toLowerCase().includes(search);
+    const matchesPriority = filter === "all" || task.priority === filter;
+    return matchesText && matchesPriority;
+  });
+
+  const groups = [
+    ["To Do", "todoList", "todoCount"],
+    ["In Progress", "doingList", "doingCount"],
+    ["Completed", "doneList", "doneCount"]
+  ];
+
+  groups.forEach(([status, listId, countId]) => {
+    const items = filtered.filter(task => task.status === status);
+    $(countId).textContent = items.length;
+    $(listId).innerHTML = items.length
+      ? items.map(taskCard).join("")
+      : '<div class="empty-state">No tasks here yet.</div>';
+  });
+
+  document.querySelectorAll(".task-actions button").forEach(button => {
+    button.addEventListener("click", () => {
+      const task = tasks.find(item => item.id === button.dataset.id);
+      if (!task) return;
+
+      if (button.dataset.action === "edit") openTaskModal(task);
+
+      if (button.dataset.action === "delete") {
+        if (confirm("Delete this task?")) {
+          tasks = tasks.filter(item => item.id !== task.id);
+          save();
+          renderAll();
+          notify("Task deleted: " + task.title);
+        }
+      }
+
+      if (button.dataset.action === "next") {
+        task.status = task.status === "To Do" ? "In Progress" :
+          task.status === "In Progress" ? "Completed" : "To Do";
+        task.updated = new Date().toISOString();
+        save();
+        renderAll();
+        notify(task.title + " moved to " + task.status);
+        toast("Task status updated!");
+      }
+    });
+  });
+}
+
+$("taskSearch").addEventListener("input", renderTasks);
+$("taskFilter").addEventListener("change", renderTasks);
+
+function renderRecent() {
+  const recent = tasks.slice(0, 5);
+  $("recentTasks").className = "recent-list" + (recent.length ? "" : " empty-state");
+  $("recentTasks").innerHTML = recent.length
+    ? recent.map(task => `
+      <div class="recent-item">
+        <div><strong>${escapeHTML(task.title)}</strong><br><small>${escapeHTML(task.assignee)}</small></div>
+        <span class="tag">${escapeHTML(task.status)}</span>
+      </div>`).join("")
+    : "No tasks yet. Create your first task!";
+}
+
+function renderProjects() {
+  $("projectGrid").innerHTML = projects.length
+    ? projects.map(project => {
+      const count = tasks.filter(task => task.project === project.id).length;
+      return `
+        <article class="project-card">
+          <span class="tag">✦ PROJECT</span>
+          <h3>${escapeHTML(project.name)}</h3>
+          <p>${escapeHTML(project.description || "No project description.")}</p>
+          <p class="project-date">${project.due ? "Target: " + escapeHTML(project.due) : "No target date"} · ${count} tasks</p>
+          <div class="task-actions" style="margin-top:15px">
+            <button data-project-delete="${project.id}">Delete project</button>
+          </div>
+        </article>`;
+    }).join("")
+    : '<div class="panel empty-state">No projects yet. Create your first project!</div>';
+
+  document.querySelectorAll("[data-project-delete]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (!confirm("Delete this project? Its tasks will remain under General.")) return;
+      const id = button.dataset.projectDelete;
+      projects = projects.filter(project => project.id !== id);
+      tasks = tasks.map(task => task.project === id ? { ...task, project: "" } : task);
+      save();
+      renderAll();
+      toast("Project deleted.");
+    });
+  });
+}
+
+$("generatePlan").addEventListener("click", () => {
+  const prompt = $("aiPrompt").value.trim();
+  if (!prompt) {
+    toast("Describe your task first.");
+    return;
+  }
+
+  const words = prompt.split(/\s+/).length;
+  const steps = [
+    "Break the goal into smaller, manageable tasks.",
+    "Identify the most important task and start with it.",
+    "Set a realistic deadline for each step.",
+    "Work in focused sessions and take short breaks.",
+    "Review your progress and adjust the plan if needed."
+  ];
+
+  if (/presentation|ppt|slides/i.test(prompt)) {
+    steps.splice(1, 1, "Create an outline and organize the main topics.");
+    steps.splice(2, 1, "Prepare slides with clear points and useful visuals.");
+  } else if (/website|app|project|code/i.test(prompt)) {
+    steps.splice(1, 1, "Plan the design, features and required components.");
+    steps.splice(2, 1, "Build one feature at a time and test your progress.");
+  }
+
+  $("aiResult").innerHTML = `
+    <p><strong>Your goal:</strong> ${escapeHTML(prompt)}</p>
+    <p><strong>Suggested plan:</strong></p>
+    <ol>${steps.map(step => `<li>${escapeHTML(step)}</li>`).join("")}</ol>
+    <p><strong>Tip:</strong> Start with one small action today.</p>
+    <small class="muted">Demo assistant: suggestions are generated using simple rules, not an external AI service.</small>`;
+});
+
+function renderWorkload() {
+  const counts = {};
+  tasks.filter(task => task.status !== "Completed").forEach(task => {
+    const name = task.assignee || "Unassigned";
+    counts[name] = (counts[name] || 0) + 1;
+  });
+
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...entries.map(item => item[1]));
+
+  $("workloadList").innerHTML = entries.length
+    ? entries.map(([name, count]) => `
+      <div class="workload-row">
+        <strong>${escapeHTML(name)}</strong>
+        <div class="workload-bar"><div style="width:${count / max * 100}%"></div></div>
+        <span>${count}</span>
+      </div>`).join("")
+    : '<p class="empty-state">No active tasks to balance yet.</p>';
+
+  const average = entries.length ? tasks.filter(t => t.status !== "Completed").length / entries.length : 0;
+  const busiest = entries[0];
+  $("workloadInsight").textContent = entries.length
+    ? `There are ${entries.length} active assignee(s). Average active tasks per person: ${average.toFixed(1)}. ${busiest[1] > average * 1.5 ? busiest[0] + " has the highest workload. Consider redistributing some tasks." : "The current workload looks reasonably balanced."}`
+    : "Add tasks with assignee names to view workload.";
+}
+
+$("balanceBtn").addEventListener("click", () => {
+  renderWorkload();
+  toast("Workload analysis updated!");
+});
+
+$("discussionForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const message = $("discussionInput").value.trim();
+  if (!message) return;
+
+  messages.push({
+    id: Date.now(),
+    author: currentUser?.name || "Workspace User",
+    message,
+    time: new Date().toLocaleString()
+  });
+
+  save();
+  $("discussionInput").value = "";
+  renderMessages();
+  notify("New discussion message posted.");
+});
+
+function renderMessages() {
+  $("discussionMessages").innerHTML = messages.length
+    ? messages.map(item => `
+      <div class="message">
+        <strong>${escapeHTML(item.author)}</strong>
+        <p>${escapeHTML(item.message)}</p>
+        <small>${escapeHTML(item.time)}</small>
+      </div>`).join("")
+    : '<div class="empty-state">No discussions yet. Start the conversation!</div>';
+
+  $("discussionMessages").scrollTop = $("discussionMessages").scrollHeight;
+}
+
+function getBadges() {
+  const completed = tasks.filter(task => task.status === "Completed").length;
+  return [
+    { icon:"🌱", name:"First Step", description:"Create your first task.", unlocked:tasks.length >= 1 },
+    { icon:"🎯", name:"Task Starter", description:"Complete your first task.", unlocked:completed >= 1 },
+    { icon:"🔥", name:"On a Roll", description:"Complete 5 tasks.", unlocked:completed >= 5 },
+    { icon:"🏆", name:"Task Champion", description:"Complete 10 tasks.", unlocked:completed >= 10 },
+    { icon:"🚀", name:"Project Builder", description:"Create 3 projects.", unlocked:projects.length >= 3 },
+    { icon:"🤝", name:"Team Player", description:"Post your first discussion.", unlocked:messages.length >= 1 }
+  ];
+}
+
+function renderAchievements() {
+  $("achievementGrid").innerHTML = getBadges().map(badge => `
+    <div class="badge-card ${badge.unlocked ? "" : "locked"}">
+      <div class="medal">${badge.icon}</div>
+      <h3>${badge.name}</h3>
+      <p>${badge.description}</p>
+      <span class="tag">${badge.unlocked ? "UNLOCKED ✓" : "LOCKED"}</span>
+    </div>`).join("");
+}
+
+function renderAnalytics() {
+  const total = tasks.length;
+  const completed = tasks.filter(t => t.status === "Completed").length;
+  const progress = tasks.filter(t => t.status === "In Progress").length;
+  const todo = tasks.filter(t => t.status === "To Do").length;
+  const rate = total ? Math.round(completed / total * 100) : 0;
+
+  $("analyticsTotal").textContent = total;
+  $("analyticsRate").textContent = rate + "%";
+  $("analyticsProjects").textContent = projects.length;
+  $("analyticsWins").textContent = getBadges().filter(b => b.unlocked).length;
+
+  const rows = [
+    ["To Do", todo], ["In Progress", progress], ["Completed", completed]
+  ];
+
+  $("analyticsBars").innerHTML = rows.map(([name, count]) => `
+    <div class="chart-row">
+      <strong>${name}</strong>
+      <div class="chart-track"><div style="width:${total ? count / total * 100 : 0}%"></div></div>
+      <span>${count}</span>
+    </div>`).join("");
+}
+
+function renderNotifications() {
+  $("notificationDot").style.display = notices.length ? "block" : "none";
+  $("notificationList").innerHTML = notices.length
+    ? notices.map(item => `<div class="notification-item">${escapeHTML(item.message)}<br><small>${escapeHTML(item.time)}</small></div>`).join("")
+    : '<p class="empty-state">You are all caught up!</p>';
+}
+
+$("notificationBtn").addEventListener("click", () => {
+  $("notificationPanel").classList.toggle("hidden");
+  renderNotifications();
+});
+
+$("clearNotifications").addEventListener("click", () => {
+  notices = [];
+  save();
+  renderNotifications();
+});
+
+function renderAll() {
+  updateProjectOptions();
+  renderStats();
+  renderTasks();
+  renderRecent();
+  renderProjects();
+  renderWorkload();
+  renderMessages();
+  renderAchievements();
+  renderAnalytics();
+  renderNotifications();
+}
+
+if (currentUser) {
+  showApp();
+} else {
+  showAuth();
+  setAuthMode(false);
+}
