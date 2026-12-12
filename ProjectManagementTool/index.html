@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b1d">
+  <title>TASKORA | AI Project Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <div class="emoji-cloud" aria-hidden="true"><span>✦</span><span>⌁</span><span>✧</span><span>◇</span><span>✦</span></div>
+
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">✦</span><span>TASKORA<span class="brand-dot">.</span><small>SMART WORKSPACE</small></span></a>
+    <div class="top-actions">
+      <div class="date-pill">◷ <span id="todayDate"></span></div>
+      <button class="icon-btn notification-button" id="notificationBtn" title="Notifications">♢<i id="notificationDot"></i></button>
+      <div class="profile-chip"><div class="avatar" id="avatarLetter">U</div><div><b id="profileName">Workspace User</b><small>Team member</small></div></div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="workspace-tag">WORKSPACE MENU</div>
+      <button class="nav-item active" data-view="dashboard"><span>◫</span> Overview</button>
+      <button class="nav-item" data-view="board"><span>▦</span> Task Board</button>
+      <button class="nav-item" data-view="projects"><span>◇</span> Projects</button>
+      <button class="nav-item" data-view="assistant"><span>✧</span> AI Task Assistant <em>NEW</em></button>
+      <button class="nav-item" data-view="workload"><span>◉</span> Team Workload</button>
+      <button class="nav-item" data-view="discussion"><span>☷</span> Discussion Room</button>
+      <button class="nav-item" data-view="achievements"><span>♛</span> Achievements</button>
+      <button class="nav-item" data-view="analytics"><span>▥</span> Analytics</button>
+      <div class="sidebar-bottom">
+        <div class="mini-orb">✦</div><b>Make progress visible.</b>
+        <p>One focused step at a time. Your team can do great things.</p>
+        <small>TASKORA • VERSION 3.0</small>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="welcome-banner">
+        <div class="welcome-copy"><div class="eyebrow"><span class="pulse"></span> YOUR AI-POWERED PRODUCTIVITY SPACE</div>
+          <h1>Build ideas into<br><span>real progress.</span> ✦</h1>
+          <p>Plan together, balance the workload and keep every project moving.</p>
+          <div class="banner-actions"><button class="btn btn-primary" id="bannerAddTask">＋ Create a task</button><button class="btn btn-glass" data-goto="assistant">Explore AI assistant ↗</button></div>
+        </div>
+        <div class="banner-art"><div class="ring ring-one"></div><div class="ring ring-two"></div><div class="planet">✦</div><span class="float f1">✧</span><span class="float f2">⌁</span><span class="float f3">✦</span></div>
+      </section>
+
+      <section class="stats-grid" id="overviewStats">
+        <article class="stat-card"><div class="stat-label">TOTAL TASKS <span>▤</span></div><strong id="totalCount">0</strong><small>Across your workspace</small></article>
+        <article class="stat-card"><div class="stat-label">IN PROGRESS <span>⌁</span></div><strong id="progressCount">0</strong><small>Moving forward</small></article>
+        <article class="stat-card"><div class="stat-label">COMPLETED <span>✧</span></div><strong id="completedCount">0</strong><small>Wins so far</small></article>
+        <article class="stat-card"><div class="stat-label">DEADLINE RISKS <span>⚠</span></div><strong id="riskCount">0</strong><small>Need attention</small></article>
+      </section>
+
+      <section class="view-panel" id="dashboardView">
+        <div class="section-heading"><div><div class="eyebrow">COMMAND CENTRE</div><h2>Workspace overview</h2><p>Your project pulse at a glance.</p></div><button class="btn btn-primary" id="newProjectBtn">＋ New project</button></div>
+        <div class="overview-grid">
+          <article class="glass-card progress-overview"><div class="card-heading"><div><span class="eyebrow">PERFORMANCE</span><h3>Overall progress</h3></div><span class="soft-icon">◉</span></div><div class="progress-number"><strong id="overallPercent">0%</strong><span id="progressMessage">Ready when you are.</span></div><div class="progress-track"><div id="overallProgressBar"></div></div><div class="progress-foot"><span id="doneLabel">0 completed</span><span id="remainingLabel">0 remaining</span></div></article>
+          <article class="glass-card risk-overview"><div class="card-heading"><div><span class="eyebrow">SMART INSIGHT</span><h3>Deadline watch</h3></div><span class="soft-icon">⌁</span></div><div id="riskSummary" class="insight-content">No deadline risks detected yet. Add due dates to see smart insights.</div><button class="text-btn" data-goto="analytics">View project insights ↗</button></article>
+        </div>
+        <div class="section-heading compact"><div><div class="eyebrow">QUICK ACCESS</div><h2>Your workspace</h2></div><button class="text-btn" data-goto="board">Open task board ↗</button></div>
+        <div id="recentProjects" class="project-grid"></div>
+      </section>
+
+      <section class="view-panel hidden" id="boardView">
+        <div class="section-heading"><div><div class="eyebrow">PLAN • PRIORITIZE • COMPLETE</div><h2>Task board</h2><p>Move work forward, one card at a time.</p></div><button class="btn btn-primary" id="newTaskBtn">＋ Add task</button></div>
+        <div class="toolbar"><label class="search-box">⌕ <input id="searchInput" type="search" placeholder="Search tasks, projects or members..."></label><select id="projectFilter"><option value="all">All projects</option></select><select id="priorityFilter"><option value="all">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+        <div class="kanban">
+          <div class="kanban-column"><div class="column-title"><span><i class="dot todo"></i> To do</span><b id="todoBadge">0</b></div><div id="todoList" class="task-list"></div></div>
+          <div class="kanban-column"><div class="column-title"><span><i class="dot doing"></i> In progress</span><b id="progressBadge">0</b></div><div id="progressList" class="task-list"></div></div>
+          <div class="kanban-column"><div class="column-title"><span><i class="dot done"></i> Completed</span><b id="completedBadge">0</b></div><div id="completedList" class="task-list"></div></div>
+        </div>
+      </section>
+
+      <section class="view-panel hidden" id="projectsView">
+        <div class="section-heading"><div><div class="eyebrow">YOUR TEAM'S BIG IDEAS</div><h2>Projects</h2><p>Every goal starts with a plan.</p></div><button class="btn btn-primary" id="projectsNewBtn">＋ New project</button></div>
+        <div id="projectGrid" class="project-grid"></div>
+      </section>
+
+      <section class="view-panel hidden" id="assistantView">
+        <div class="section-heading"><div><div class="eyebrow">SMART TASK PLANNING</div><h2>AI Task Assistant <span class="new-label">BETA</span></h2><p>Turn a big goal into smaller, actionable steps.</p></div></div>
+        <div class="assistant-layout"><article class="glass-card assistant-card"><div class="assistant-symbol">✧</div><h3>What do you want to achieve?</h3><p>Describe a task or project goal. TASKORA will suggest a practical checklist.</p><textarea id="aiPrompt" placeholder="Example: Build a college event website with registration and admin dashboard..."></textarea><button class="btn btn-primary" id="generatePlanBtn">✧ Generate task plan</button><small class="muted-note">This is a built-in rule-based demo assistant, not a live AI service.</small></article><article class="glass-card plan-card"><div class="card-heading"><div><span class="eyebrow">YOUR ACTION PLAN</span><h3>Suggested steps</h3></div><span class="soft-icon">✦</span></div><div id="aiPlan" class="plan-output"><div class="empty-state">Your suggested subtasks will appear here.</div></div><button class="btn btn-secondary hidden" id="addPlanTasksBtn">＋ Add all to task board</button></article></div>
+      </section>
+
+      <section class="view-panel hidden" id="workloadView">
+        <div class="section-heading"><div><div class="eyebrow">TEAM CAPACITY</div><h2>Smart workload balancer</h2><p>See task distribution and identify overloaded teammates.</p></div></div>
+        <div class="glass-card"><div class="card-heading"><div><span class="eyebrow">ASSIGNMENT OVERVIEW</span><h3>Tasks per team member</h3></div><span class="soft-icon">◉</span></div><div id="workloadList" class="workload-list"></div><div id="workloadSuggestion" class="suggestion-box">Add tasks with team member names to receive workload suggestions.</div></div>
+      </section>
+
+      <section class="view-panel hidden" id="discussionView">
+        <div class="section-heading"><div><div class="eyebrow">TEAM COMMUNICATION</div><h2>Task discussion room</h2><p>Share updates and comments on each task.</p></div></div>
+        <div class="discussion-layout"><article class="glass-card"><label class="field-label" for="discussionTask">Choose a task</label><select id="discussionTask"></select><div id="discussionThread" class="discussion-thread"><div class="empty-state">Select a task to view its discussion.</div></div><form id="commentForm" class="comment-form"><input id="commentAuthor" maxlength="35" placeholder="Your name" value="Workspace User" required><textarea id="commentText" maxlength="500" placeholder="Write an update or comment..." required></textarea><button class="btn btn-primary" type="submit">Post comment ↗</button></form></article><aside class="glass-card discussion-tip"><span class="soft-icon">☷</span><h3>Better teamwork starts with clarity.</h3><p>Use task discussions to share progress, ask questions and keep decisions connected to the work.</p></aside></div>
+      </section>
+
+      <section class="view-panel hidden" id="achievementsView">
+        <div class="section-heading"><div><div class="eyebrow">CELEBRATE THE SMALL WINS</div><h2>Team achievements</h2><p>Progress deserves recognition.</p></div></div>
+        <div id="achievementGrid" class="achievement-grid"></div>
+      </section>
+
+      <section class="view-panel hidden" id="analyticsView">
+        <div class="section-heading"><div><div class="eyebrow">DATA-POWERED OVERVIEW</div><h2>Personal analytics</h2><p>Understand progress, workload and deadlines.</p></div></div>
+        <div class="analytics-grid"><article class="glass-card"><div class="card-heading"><div><span class="eyebrow">TASK STATUS</span><h3>Progress breakdown</h3></div></div><div id="statusChart" class="bar-chart"></div></article><article class="glass-card"><div class="card-heading"><div><span class="eyebrow">PROJECT HEALTH</span><h3>Deadline risk report</h3></div></div><div id="riskReport" class="risk-report"></div></article></div>
+      </section>
+
+      <footer class="page-footer"><span>✦ TASKORA • Smart Team Workspace</span><span>Think clearly. Work brilliantly. ✨</span></footer>
+    </main>
+  </div>
+
+  <div class="modal hidden" id="projectModal"><div class="modal-box"><button class="close-btn" data-close="projectModal">×</button><div class="modal-symbol">◇</div><span class="eyebrow">START SOMETHING GREAT</span><h2>Create a project</h2><form id="projectForm"><label>Project name *</label><input id="projectName" maxlength="70" placeholder="e.g. Campus Connect App" required><label>Description</label><textarea id="projectDescription" maxlength="250" placeholder="What are you building?"></textarea><button class="btn btn-primary full-btn">Create project ✦</button></form></div></div>
+
+  <div class="modal hidden" id="taskModal"><div class="modal-box"><button class="close-btn" data-close="taskModal">×</button><div class="modal-symbol">▤</div><span class="eyebrow">MAKE IT HAPPEN</span><h2 id="taskModalTitle">Create a task</h2><form id="taskForm"><label>Task title *</label><input id="taskTitle" maxlength="100" placeholder="What needs to be done?" required><label>Description</label><textarea id="taskDescription" maxlength="300" placeholder="Add task details..."></textarea><div class="form-row"><div><label>Project *</label><select id="taskProject" required></select></div><div><label>Assign to *</label><input id="taskAssignee" maxlength="50" placeholder="Team member" required></div></div><div class="form-row"><div><label>Due date</label><input id="taskDate" type="date"></div><div><label>Priority</label><select id="taskPriority"><option>Low</option><option selected>Medium</option><option>High</option></select></div></div><label>Status</label><select id="taskStatus"><option value="todo">To do</option><option value="progress">In progress</option><option value="completed">Completed</option></select><button class="btn btn-primary full-btn" id="saveTaskBtn">Save task ✦</button></form></div></div>
+
+  <div class="notification-panel hidden" id="notificationPanel"><div class="panel-heading"><b>Notifications</b><button id="closeNotifications">×</button></div><div id="notificationList"></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
