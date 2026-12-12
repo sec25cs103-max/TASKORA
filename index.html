@@ -2,415 +2,50 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TASKORA | Smart Workspace</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TASKORA - Smart Project Management</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- LOGIN / SIGNUP -->
-  <section id="authScreen" class="auth-screen">
-    <div class="auth-card">
-      <div class="brand-mark">✦</div>
-      <h1>TASKORA<span>.</span></h1>
-      <p class="muted">SMART WORKSPACE</p>
-
-      <h2 id="authTitle">Welcome back!</h2>
-      <p class="muted">Sign in to continue to your workspace.</p>
-
-      <form id="authForm">
-        <div id="nameGroup" class="form-group hidden">
-          <label>Your name</label>
-          <input id="authName" type="text" placeholder="Enter your name">
-        </div>
-
-        <div class="form-group">
-          <label>Email address</label>
-          <input id="authEmail" type="email" placeholder="Enter your email" required>
-        </div>
-
-        <div class="form-group">
-          <label>Password</label>
-          <input id="authPassword" type="password" placeholder="Enter password" required>
-        </div>
-
-        <button class="primary-btn full-btn" id="authSubmit" type="submit">Sign In →</button>
-      </form>
-
-      <p class="auth-switch" id="authSwitch">
-        New to TASKORA? <a href="#" id="switchAuth">Create an account</a>
-      </p>
-      <p class="auth-note">Your smart productivity journey starts here.</p>
-    </div>
-  </section>
-
-  <!-- MAIN APPLICATION -->
-  <div id="app" class="hidden">
-
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark small">✦</div>
-        <div>
-          <h1>TASKORA<span>.</span></h1>
-          <small>SMART WORKSPACE</small>
-        </div>
-      </div>
-
-      <div class="top-actions">
-        <div class="date-pill" id="todayDate"></div>
-        <button class="icon-btn" id="notificationBtn" title="Notifications">
-          ♢<span id="notificationDot"></span>
-        </button>
-        <div class="user-pill">
-          <div class="avatar" id="userAvatar">U</div>
-          <div>
-            <strong id="userName">Workspace User</strong>
-            <small>Team member</small>
-          </div>
-        </div>
-        <button class="logout-btn" id="logoutBtn">Logout ↗</button>
-      </div>
+    <header>
+        <h1>⚡ TASKORA</h1>
+        <p>Smart Project Management Platform</p>
     </header>
 
-    <div class="layout">
-
-      <aside class="sidebar">
-        <p class="menu-label">WORKSPACE MENU</p>
-
-        <button class="nav-link active" data-page="overview">▣ Overview</button>
-        <button class="nav-link" data-page="tasks">▦ Task Board</button>
-        <button class="nav-link" data-page="projects">◇ Projects</button>
-        <button class="nav-link" data-page="assistant">✧ AI Task Assistant <b>NEW</b></button>
-        <button class="nav-link" data-page="workload">◉ Team Workload</button>
-        <button class="nav-link" data-page="discussion">☷ Discussion Room</button>
-        <button class="nav-link" data-page="achievements">♛ Achievements</button>
-        <button class="nav-link" data-page="analytics">▥ Analytics</button>
-
-        <div class="sidebar-bottom">
-          <div class="sidebar-tip">
-            ✦ <strong>Smart tip</strong>
-            <p>Small steps create big achievements. Keep moving!</p>
-          </div>
-          <small>© 2026 TASKORA WORKSPACE</small>
-        </div>
-      </aside>
-
-      <main class="main-content">
-
-        <!-- OVERVIEW -->
-        <section class="page active" id="page-overview">
-          <div class="hero">
-            <div>
-              <p class="eyebrow">YOUR AI-POWERED PRODUCTIVITY SPACE</p>
-              <h2>Build ideas into<br><span>real progress.</span> ✦</h2>
-              <p>Plan together, balance the workload and keep every project moving.</p>
-              <div class="hero-actions">
-                <button class="primary-btn" id="heroCreateTask">＋ Create a task</button>
-                <button class="secondary-btn" data-go="assistant">Explore AI assistant ↗</button>
-              </div>
-            </div>
-            <div class="hero-art">
-              <div class="orbit">✧</div>
-              <div class="orbit-core">✦</div>
-              <span>✧</span>
-              <small>✦</small>
-            </div>
-          </div>
-
-          <div class="stats-grid">
-            <div class="stat-card">
-              <div class="stat-top">TOTAL TASKS <span>▤</span></div>
-              <strong id="totalTasks">0</strong>
-              <small>Across your workspace</small>
-            </div>
-            <div class="stat-card">
-              <div class="stat-top">IN PROGRESS <span>⌁</span></div>
-              <strong id="progressTasks">0</strong>
-              <small>Moving forward</small>
-            </div>
-            <div class="stat-card">
-              <div class="stat-top">COMPLETED <span>✧</span></div>
-              <strong id="completedTasks">0</strong>
-              <small>Wins so far</small>
-            </div>
-            <div class="stat-card">
-              <div class="stat-top">DEADLINE RISKS <span>⚠</span></div>
-              <strong id="riskTasks">0</strong>
-              <small>Need attention</small>
-            </div>
-          </div>
-
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">COMMAND CENTRE</p>
-              <h2>Workspace overview</h2>
-              <p>Your project pulse at a glance.</p>
-            </div>
-            <button class="primary-btn" id="heroNewProject">＋ New project</button>
-          </div>
-
-          <div class="overview-grid">
-            <div class="panel">
-              <p class="eyebrow">PERFORMANCE</p>
-              <h3>Overall progress</h3>
-              <div class="big-progress"><div id="overallBar"></div></div>
-              <div class="progress-caption">
-                <span>Completed tasks</span>
-                <strong id="progressPercent">0%</strong>
-              </div>
-            </div>
-
-            <div class="panel">
-              <p class="eyebrow">SMART INSIGHT</p>
-              <h3>Deadline watch</h3>
-              <p class="insight-text" id="deadlineInsight">Create tasks to see deadline insights.</p>
-              <button class="text-btn" data-go="workload">View team workload →</button>
-            </div>
-          </div>
-
-          <div class="panel recent-panel">
-            <div class="section-heading compact">
-              <div>
-                <p class="eyebrow">LATEST ACTIVITY</p>
-                <h3>Recent tasks</h3>
-              </div>
-              <button class="text-btn" data-go="tasks">View all →</button>
-            </div>
-            <div id="recentTasks" class="recent-list"></div>
-          </div>
+    <main>
+        <section class="hero">
+            <h2>Work Smarter. Achieve More.</h2>
+            <p>Manage tasks, collaborate with your team, predict deadlines and track productivity — all in one place.</p>
+            <a href="#features">Explore Features ↓</a>
         </section>
 
-        <!-- TASK BOARD -->
-        <section class="page" id="page-tasks">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">ORGANIZE YOUR WORK</p>
-              <h2>Task Board</h2>
-              <p>Manage every task from start to finish.</p>
+        <section id="features">
+            <h2>Our Smart Features</h2>
+            <div class="features-grid">
+                <article>🤖 <h3>AI Smart Task Assistant</h3><p>Get intelligent task suggestions.</p></article>
+                <article>⚖️ <h3>Smart Workload Balancer</h3><p>Distribute work efficiently.</p></article>
+                <article>⏳ <h3>Deadline Risk Predictor</h3><p>Identify deadline risks early.</p></article>
+                <article>💬 <h3>Task Discussion Room</h3><p>Collaborate with your team.</p></article>
+                <article>🏆 <h3>Team Achievement System</h3><p>Celebrate team milestones.</p></article>
+                <article>🔔 <h3>Live Notifications</h3><p>Stay updated with task changes.</p></article>
+                <article>📊 <h3>Personal Analytics</h3><p>Track your productivity.</p></article>
             </div>
-            <button class="primary-btn" id="addTaskBtn">＋ Add task</button>
-          </div>
-
-          <div class="toolbar">
-            <input id="taskSearch" type="search" placeholder="Search tasks...">
-            <select id="taskFilter">
-              <option value="all">All priorities</option>
-              <option value="High">High priority</option>
-              <option value="Medium">Medium priority</option>
-              <option value="Low">Low priority</option>
-            </select>
-          </div>
-
-          <div class="board">
-            <div class="board-column">
-              <h3>◯ To Do <span id="todoCount">0</span></h3>
-              <div class="task-list" id="todoList"></div>
-            </div>
-            <div class="board-column">
-              <h3>◉ In Progress <span id="doingCount">0</span></h3>
-              <div class="task-list" id="doingList"></div>
-            </div>
-            <div class="board-column">
-              <h3>✓ Completed <span id="doneCount">0</span></h3>
-              <div class="task-list" id="doneList"></div>
-            </div>
-          </div>
         </section>
 
-        <!-- PROJECTS -->
-        <section class="page" id="page-projects">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">YOUR WORKSPACE</p>
-              <h2>Projects</h2>
-              <p>Keep all your projects organized.</p>
-            </div>
-            <button class="primary-btn" id="addProjectBtn">＋ New project</button>
-          </div>
-          <div class="project-grid" id="projectGrid"></div>
+        <section class="about">
+            <h2>One Platform. Endless Productivity.</h2>
+            <p>TASKORA helps students and teams organize projects, manage responsibilities and achieve goals together.</p>
         </section>
+    </main>
 
-        <!-- AI ASSISTANT -->
-        <section class="page" id="page-assistant">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">SMART PRODUCTIVITY</p>
-              <h2>AI Task Assistant ✦</h2>
-              <p>Turn your goals into manageable steps.</p>
-            </div>
-          </div>
+    <footer>
+        <h3>⚡ TASKORA</h3>
+        <p>Work Smarter. Achieve Together.</p>
+        <p>© 2026 TASKORA</p>
+    </footer>
 
-          <div class="assistant-layout">
-            <div class="panel assistant-panel">
-              <div class="assistant-icon">✧</div>
-              <h3>What do you want to achieve?</h3>
-              <textarea id="aiPrompt" rows="5" placeholder="Example: I want to complete my project presentation..."></textarea>
-              <button class="primary-btn" id="generatePlan">Generate my plan →</button>
-            </div>
-            <div class="panel">
-              <p class="eyebrow">YOUR SMART PLAN</p>
-              <h3>Suggested steps</h3>
-              <div id="aiResult" class="ai-result">Your personalized task plan will appear here.</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- WORKLOAD -->
-        <section class="page" id="page-workload">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">TEAM PRODUCTIVITY</p>
-              <h2>Smart Workload Balancer</h2>
-              <p>Understand how tasks are distributed.</p>
-            </div>
-            <button class="primary-btn" id="balanceBtn">Analyze workload</button>
-          </div>
-          <div class="panel">
-            <h3>Tasks by team member</h3>
-            <div id="workloadList"></div>
-            <div class="insight-box" id="workloadInsight">Add tasks with assignee names to view workload insights.</div>
-          </div>
-        </section>
-
-        <!-- DISCUSSION -->
-        <section class="page" id="page-discussion">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">TEAM COLLABORATION</p>
-              <h2>Task Discussion Room</h2>
-              <p>Share updates and discuss your work.</p>
-            </div>
-          </div>
-          <div class="panel discussion-panel">
-            <div id="discussionMessages" class="discussion-messages"></div>
-            <form id="discussionForm" class="discussion-form">
-              <input id="discussionInput" placeholder="Write a message..." required>
-              <button class="primary-btn" type="submit">Send ↗</button>
-            </form>
-          </div>
-        </section>
-
-        <!-- ACHIEVEMENTS -->
-        <section class="page" id="page-achievements">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">CELEBRATE YOUR PROGRESS</p>
-              <h2>Team Achievements 🏆</h2>
-              <p>Unlock badges as you complete your goals.</p>
-            </div>
-          </div>
-          <div class="achievement-grid" id="achievementGrid"></div>
-        </section>
-
-        <!-- ANALYTICS -->
-        <section class="page" id="page-analytics">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">MEASURE YOUR GROWTH</p>
-              <h2>Personal Analytics</h2>
-              <p>Understand your productivity at a glance.</p>
-            </div>
-          </div>
-
-          <div class="stats-grid">
-            <div class="stat-card"><div class="stat-top">TOTAL TASKS</div><strong id="analyticsTotal">0</strong></div>
-            <div class="stat-card"><div class="stat-top">COMPLETION RATE</div><strong id="analyticsRate">0%</strong></div>
-            <div class="stat-card"><div class="stat-top">PROJECTS</div><strong id="analyticsProjects">0</strong></div>
-            <div class="stat-card"><div class="stat-top">BADGES</div><strong id="analyticsWins">0</strong></div>
-          </div>
-
-          <div class="panel chart-panel">
-            <h3>Task status breakdown</h3>
-            <div id="analyticsBars"></div>
-          </div>
-        </section>
-
-      </main>
-    </div>
-  </div>
-
-  <!-- TASK MODAL -->
-  <div class="modal hidden" id="taskModal">
-    <div class="modal-card">
-      <button class="modal-close" data-close="taskModal">×</button>
-      <p class="eyebrow">WORKSPACE TASK</p>
-      <h2 id="taskModalTitle">Create a task</h2>
-      <form id="taskForm">
-        <input type="hidden" id="editTaskId">
-
-        <label>Task title</label>
-        <input id="taskTitle" required placeholder="Enter task title">
-
-        <label>Description</label>
-        <textarea id="taskDescription" rows="3" placeholder="Describe your task"></textarea>
-
-        <div class="form-row">
-          <div>
-            <label>Assigned to</label>
-            <input id="taskAssignee" placeholder="Team member">
-          </div>
-          <div>
-            <label>Due date</label>
-            <input id="taskDue" type="date">
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
-            <label>Priority</label>
-            <select id="taskPriority">
-              <option>High</option><option selected>Medium</option><option>Low</option>
-            </select>
-          </div>
-          <div>
-            <label>Status</label>
-            <select id="taskStatus">
-              <option>To Do</option><option>In Progress</option><option>Completed</option>
-            </select>
-          </div>
-        </div>
-
-        <label>Project</label>
-        <select id="taskProject"><option value="">General</option></select>
-
-        <button class="primary-btn full-btn" type="submit">Save task →</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- PROJECT MODAL -->
-  <div class="modal hidden" id="projectModal">
-    <div class="modal-card">
-      <button class="modal-close" data-close="projectModal">×</button>
-      <p class="eyebrow">NEW WORKSPACE PROJECT</p>
-      <h2>Create a project</h2>
-      <form id="projectForm">
-        <label>Project name</label>
-        <input id="projectName" required placeholder="Enter project name">
-
-        <label>Description</label>
-        <textarea id="projectDescription" rows="3" placeholder="What is this project about?"></textarea>
-
-        <label>Target date</label>
-        <input id="projectDue" type="date">
-
-        <button class="primary-btn full-btn" type="submit">Create project →</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- NOTIFICATIONS -->
-  <div id="notificationPanel" class="notification-panel hidden">
-    <div class="section-heading compact">
-      <h3>Notifications</h3>
-      <button class="text-btn" id="clearNotifications">Clear all</button>
-    </div>
-    <div id="notificationList"></div>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script src="script.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
